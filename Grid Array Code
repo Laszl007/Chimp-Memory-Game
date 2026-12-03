@@ -1,0 +1,22 @@
+nRows = 5;
+nCols = 8;
+myFig = figure;
+ax = axes(myFig);
+values = reshape(1:nRows*nCols, nCols, nRows)';   % nRows-by-nCols matrix
+gridArray = createGrid(ax, nRows, nCols, values);
+disp(gridArray(2,3).UserData);
+
+function gridArray = createGrid(ax, nRows, nCols, values)
+    spacing = 0.02;
+    gridArray = gobjects(nRows, nCols);
+    for i = 1:nRows
+        for j = 1:nCols
+            x = j - 1;
+            y = nRows - i;
+            gridArray(i, j) = rectangle(ax, 'Position', ...
+                [x+spacing, y+spacing, 1-2*spacing, 1-2*spacing], ...
+                'FaceColor', [1 1 1], ...
+                'UserData', values(i, j));
+        end
+    end
+end
