@@ -1,22 +1,21 @@
-nRows = 5;
-nCols = 8;
-myFig = figure;
-ax = axes(myFig);
-values = reshape(1:nRows*nCols, nCols, nRows)';   % nRows-by-nCols matrix
-gridArray = createGrid(ax, nRows, nCols, values);
-disp(gridArray(2,3).UserData);
+numRows = 5; % number of rows in the grid
+numCols = 8; % number of columns in the grid
+myFig = uifigure; % creates a ui figure which allows us to use buttons
+values = reshape(1:40, numCols, numRows)'; % reshapes a regular array from 1:40 into a 2d 5x8 array so that we can use it for the grid...
+% and assign each button in the grid to a number in the values array
+gridArray = createGrid(myFig, numRows, numCols, values);
+disp(gridArray(2,3).UserData); % prints the number button that the user clicks
 
-function gridArray = createGrid(ax, nRows, nCols, values)
-    spacing = 0.02;
-    gridArray = gobjects(nRows, nCols);
-    for i = 1:nRows
-        for j = 1:nCols
-            x = j - 1;
-            y = nRows - i;
-            gridArray(i, j) = rectangle(ax, 'Position', ...
-                [x+spacing, y+spacing, 1-2*spacing, 1-2*spacing], ...
-                'FaceColor', [1 1 1], ...
-                'UserData', values(i, j));
-        end
+function gridArray = createGrid(uifig, numRows, numCols, values)
+grid = uigridlayout(uifig, [numRows, numCols]);
+grid.RowSpacing = 4; % sets the spacing between the rows
+grid.ColumnSpacing = 4; % same but for the columns of the grid
+
+gridArray = gobjects(numRows, numCols); % gobjects creates a UI array
+for i = 1:numRows % traverses each row
+    for j = 1:numCols % traverses each column
+        button = uibutton(grid, 'Text', "", 'BackgroundColor', [1 1 1], 'UserData', values(i, j), 'ButtonPushedFcn', @(src, ~) disp(src.UserData));
+        gridArray(i, j) = button;%stores each button in the current position
     end
+end
 end
