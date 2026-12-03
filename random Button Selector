@@ -1,0 +1,9 @@
+function buttonSelected = randButtons(n, values)
+buttonSelected = zeros(1, n); % preallocate n slots
+availableSpots = 1:numel(values); % every square still free to pick
+for i = 1:n
+    k = randi(numel(availableSpots)); % pick a random spot in the availableSpots array
+    buttonSelected(i) = availableSpots(k); % add that button to buttonSelected
+    availableSpots(k) = []; % remove it so the same button cant be picked twice
+end
+end
