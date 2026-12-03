@@ -1,0 +1,9 @@
+%% randomizeGrid
+function [grid, chosenElements] = randomizeGrid(grid, n)
+% This function clears the 2D array grid and puts the numbers 
+% 1 to n in random squares, (n = the amount of squares that get numbers)
+% chosenElements is the selected squares (linear indices), in number order
+  chosenElements - chooseElements(grid, n) %creates the linear indices
+  grid(:) = 0;         % empties every square
+  grid(chosen Elements) = 1:n;    % puts numbers onto chosen squares
+end
