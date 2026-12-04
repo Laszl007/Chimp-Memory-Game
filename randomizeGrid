@@ -5,5 +5,5 @@ function [grid, chosenElements] = randomizeGrid(grid, n)
 % chosenElements is the selected squares (linear indices), in number order
   chosenElements - chooseElements(grid, n) %creates the linear indices
   grid(:) = 0;         % empties every square
-  grid(chosen Elements) = 1:n;    % puts numbers onto chosen squares
+  grid(chosenElements) = 1:n;    % puts numbers onto chosen squares
 end
