@@ -1,0 +1,4 @@
+function recordClick(fig, row, col)
+setappdata(fig, 'Click', [row col]);
+uiresume(fig);
+end
