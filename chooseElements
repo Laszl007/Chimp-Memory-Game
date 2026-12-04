@@ -1,0 +1,12 @@
+function chosenElements = chooseElements(grid, n)
+% This function picks random unique squares from the grid array
+% chosenElements is returned in a 1 x n array of linear indices
+% function asks what squares on the board will have numbers (depends on difficulty too)
+if n > numel(grid)     % counts number of squares in the array
+    error('Cannot choose %d squares from a grid with 40 squares', n, numel(grid)); % in case of error where
+                                                                                   % more squares than exist
+                                                                                   % are asked to be chosen
+end
+chosenElements = randperm(numel(grid), n);    % this returns random integers in random order
+                                              % and picks from unique squares on the board
+end
