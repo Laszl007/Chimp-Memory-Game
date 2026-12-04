@@ -1,0 +1,5 @@
+%%saveResults
+function saveResults(history)
+% saves result data by writing it into a history structure array
+    save('chimp.history', 'history');
+end
