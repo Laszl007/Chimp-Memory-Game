@@ -1,0 +1,10 @@
+%%loadResults
+function history = loadResults()
+% this reads the saved history, will return [] if no file exists
+    history = [];       % the default for the first run
+    if isfile('chimp_history.mat')       % this will be loaded if 
+                                         % the file exists
+            data = load('chimp_history.mat', 'history');
+            history = data.history;
+    end
+end
