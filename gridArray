@@ -1,0 +1,13 @@
+function gridArray = createGrid(uifig, numRows, numCols, values, isPressed)
+grid = uigridlayout(uifig, [numRows, numCols]);
+grid.RowSpacing = 4; % sets the spacing between the rows
+grid.ColumnSpacing = 4; % same but for the columns of the grid
+
+gridArray = gobjects(numRows, numCols); % gobjects creates a UI array
+for i = 1:numRows % traverses each row
+    for j = 1:numCols % traverses each column
+        button = uibutton(grid, 'Text', "", 'BackgroundColor', [1 1 1], 'UserData', values(i, j), 'ButtonPushedFcn', @(src, ~) isPressed(i, j, src.UserData, src));
+        gridArray(i, j) = button;%stores each button in the current position
+    end
+end
+end
