@@ -1,0 +1,34 @@
+function analyzeData
+load('chimpHistory.mat','history');
+score   = history(:,1);
+memTime = history(:,3);
+numGames = (1:numel(score))'; % number of games played
+
+if numel(score) < 3 % makes the player play at least 3 games to make a plot
+    disp('Play at least 3 games before fitting.'); return
+end
+
+% learning curve plot
+figure('Name','Learning curve');
+plot(numGames,score,'ko','MarkerFaceColor','k'); hold on
+ok = score > 0; % log(0) is undefined
+p = polyfit(log(numGames(ok)),log(score(ok)),1);
+b = p(1);  a = exp(p(2));
+nFit = linspace(1,max(numGames),100);
+plot(nFit,a*nFit.^b,'r-','LineWidth',2);
+
+pred = a*numGames.^b; % R^2 on the original scale, not the log scale
+R2 = 1 - sum((score-pred).^2)/sum((score-mean(score)).^2);
+xlabel('Game number'); ylabel('Score');
+title(sprintf('score = %.1f \\cdot n^{%.2f}   (R^2 = %.2f)',a,b,R2));
+legend('Games','Power-law fit','Location','best'); grid on
+
+% score vs memorization time plot
+figure('Name','Score vs memTime');
+plot(memTime,score,'ko','MarkerFaceColor','k'); hold on
+q = polyfit(memTime,score,1);
+t = linspace(min(memTime),max(memTime),50);
+plot(t,polyval(q,t),'r-','LineWidth',2);
+xlabel('Memorization time (s)'); ylabel('Score');
+title(sprintf('Slope = %.1f points per second',q(1))); grid on
+end
