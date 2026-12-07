@@ -1,0 +1,215 @@
+function roteMemory
+rng('shuffle'); % changes the random sequence of numbers produced by the rand function
+
+S.level = 0; % current level number
+S.numCount = 4; % how many numbers are on the grid at each level
+S.memTime = 5; % how long the player has to memorize before the numbers disappear
+S.strikes = 0; % how many failed attempts the player has
+S.maxStrikes = 3; % mistakes allowed before game over
+S.score = 0; % total points
+S.nextNumber = 1; % the number the player has to click next
+S.state = 'start'; % start, memorize, recall, between or over
+S.numberGrid = zeros(5,8); % empty number array
+S.timer = []; % sets the timer before the numbers are hidden from the player
+
+% creates a figure but removes the menu bar and tool bar since we dont need
+% it.
+S.fig = figure('Name','Chimp Memory Test','NumberTitle','off', 'MenuBar','none','ToolBar','none','Color','w', 'Position',[200 200 700 420],'CloseRequestFcn',@closeGame);
+
+% makes a text label displaying the score, level, and strikes the player
+% has
+S.status = uicontrol(S.fig,'Style','text','Units','normalized', ...
+    'Position',[0.02 0.92 0.96 0.06],'BackgroundColor','w', ...
+    'ForegroundColor','k','FontSize',12, ...
+    'String','Level: 0    Score: 0    Strikes: 0/3');
+
+% makes a label with the instructions for the player
+S.msg = uicontrol(S.fig,'Style','text','Units','normalized','Position',[0.02 0.84 0.96 0.06], 'BackgroundColor','w','ForegroundColor','k','FontSize',12, 'String','Press Start');
+
+% makes a 5 by 8 grid of squares, and clickSquare runs when one is clicked
+S.buttons = createGrid(S.fig, @clickSquare);
+
+% makes the start and reset button, and calls the startGame function once
+% the button is pressed
+uicontrol(S.fig,'Style','pushbutton','String','Start','Units','normalized', 'Position',[0.02 0.02 0.12 0.08],'FontSize',12,'FontWeight','bold', 'Callback',@startGame);
+
+% analyze button
+uicontrol(S.fig,'Style','pushbutton','String','Analyze','Units','normalized', 'Position',[0.16 0.02 0.12 0.08],'FontSize',12,'Callback',@(~,~) analyzeData);
+
+% save S into the window so the callbacks can use it
+guidata(S.fig,S);
+end
+
+% function runs once the start button it clicked.
+% essentially resets all the data to start at level 1
+function startGame(src,~)
+figure = ancestor(src,'figure'); % finds which window the clicked button came from
+newGame = guidata(figure); % loads the game data
+stopTimer(newGame);% reset the timer from older games
+newGame.level = 0; % resets the level
+newGame.numCount = 4; % resets the number of squares to click back to 4
+newGame.strikes = 0; % resets the strikes
+newGame.score = 0; % resets the player's score
+newGame = startLevel(newGame); % starts a new level
+newGame.memTime = 3 + 0.5*randi([0 8]); % picks a random number between 3 and 7 with 0.5s increments
+guidata(figure,newGame); % saves the data so it isnt lost between levels
+end
+
+function levelStruct = startLevel(levelStruct)
+levelStruct.level = levelStruct.level + 1; % advances the current level
+levelStruct.nextNumber = 1; % resets which number the player needs to click next
+levelStruct.numberGrid = zeros(5,8); % resets the grid
+
+% picks random squares on the grid and assigns them an order that they need
+% to be clicked in
+picks = randomize(40, levelStruct.numCount);
+for i = 1:levelStruct.numCount
+    levelStruct.numberGrid(picks(i)) = i;
+end
+levelStruct.state = 'memorize'; % changes which phase the game is in, which is the moment when the player needs to memorize the numbers
+levelStruct.msg.String = "Memorize the numbers (click 1 to start early)";
+drawGrid(levelStruct,true); % this displays all the numbers at once so the player can memorize them
+updateStatus(levelStruct); % updates the top line with the new level, score, and strikes
+stopTimer(levelStruct); % clears the old timer
+level = levelStruct.level; % remember the level so an old timer can't hide a new level
+figure = levelStruct.fig;
+levelStruct.timer = timer('StartDelay',levelStruct.memTime,'TimerFcn',@(~,~) timeUp(figure,level)); % creates a new timer that waits 5 sec before hiding the numbers
+start(levelStruct.timer); % starts the new timer
+end
+
+function timeUp(figure,level)
+% runs when the memorize timer finishes and then hides the numbers
+if ~ishandle(figure) % if the window was closed it just exits the function
+    return 
+end    
+timeStruct = guidata(figure);
+% only hide if we are still memorizing the same level
+if strcmp(timeStruct.state,'memorize') && timeStruct.level == level % only hides the numbers if the game state it still set to memorize and the levels match
+    timeStruct.state = 'recall'; % changes game state to recall, which is when the player needs to remember the numbers in order
+    timeStruct.msg.String = 'Click the squares in order'; % sets the new instructions for this part of the game
+    drawGrid(timeStruct,false); % hides the numbers of all the squares
+    guidata(figure,timeStruct); % saves the data
+end
+end
+
+function clickSquare(src,~,row,column)
+% runs when a square at row, column, is clicked
+fig = ancestor(src,'figure');
+clickStruct = guidata(fig);
+
+% ignore clicks when the game state is memorize or recall because there is
+% nothing to click
+if ~any(strcmp(clickStruct.state,{'memorize','recall'}))
+    return
+end
+
+num = clickStruct.numberGrid(row,column);
+if num == 0 || num < clickStruct.nextNumber % ignore empty squares and squares that were already clicked
+    return
+end
+
+if num == clickStruct.nextNumber % if the correct square is clicked
+    clickStruct.nextNumber = clickStruct.nextNumber + 1; % increments to the new number square that needs to be clicked
+    clickStruct.state = 'recall'; % clicking 1 hides the rest early
+    clickStruct.msg.String = 'Click the squares in order'; % updates the instructions for this part of the game
+    drawGrid(clickStruct,false); % hides the numbers
+    if clickStruct.nextNumber > clickStruct.numCount % if all the squares are clicked in the correct order
+        clickStruct.score = clickStruct.score + 10*clickStruct.numCount; % adds 10 points for every correct square clicked
+        clickStruct.msg.String = 'Correct!';
+        if clickStruct.numCount == 40 % if the grid was full(40 squares) then the player wins
+            clickStruct.state = 'over';
+            clickStruct.msg.String = sprintf('You won! Final score %d',clickStruct.score);
+            recordGame(clickStruct); % records game data for the data analysis
+        else % if there are still open squares, move on to the next level
+            clickStruct.numCount = clickStruct.numCount + 1; 
+            clickStruct = nextLevel(clickStruct);
+        end
+    end
+
+else % else is if the player clicked the wrong square
+    
+    clickStruct.strikes = clickStruct.strikes + 1; % adds a strike to the player's game
+    drawGrid(clickStruct,true); % shows the numbers so the player can see where they went wrong
+    if clickStruct.strikes >= clickStruct.maxStrikes % if the player has 3 strikes, end the game
+        clickStruct.state = 'over'; % changes the game state to end the game
+        clickStruct.msg.String = sprintf('Game over. Final score %d',clickStruct.score);
+        recordGame(clickStruct);
+    else % if there are less than 3 strikes, tell the player and move on to the next level
+        clickStruct.msg.String = sprintf('Wrong! Next was %d',clickStruct.nextNumber);
+        clickStruct = nextLevel(clickStruct); % same number of squares for the next level since they didnt successfully get this one
+    end
+end
+updateStatus(clickStruct);
+guidata(fig,clickStruct);
+end
+
+function S = nextLevel(S)
+% waits a moment so the player can see what happened, then starts the next level
+S.state = 'between'; % clicks are ignored during the wait
+updateStatus(S);
+guidata(S.fig,S);
+pause(2); % gives the player 2sec to see the result
+if ~ishandle(S.fig), return, end  % window was closed during the wait
+current = guidata(S.fig);
+if ~strcmp(current.state,'between') || current.level ~= S.level
+    S = current; % Start was pressed during the wait, so don't start another level
+    return
+end
+S = startLevel(current);
+end
+
+
+function drawGrid(S,showAll)
+
+for r = 1:5 % loops between every row
+    for c = 1:8 % loops between every column
+        num = S.numberGrid(r,c);
+        if num == 0 % if the square wasn't assigned a number
+            txt = ''; % make the text blank
+            back = [1 1 1]; % make the square white
+        elseif num < S.nextNumber % if the number was already clicked
+            txt = num2str(num); % display the number
+            back = [0.75 0.75 0.75]; % make the square gray
+        elseif showAll % if the square was assigned a number
+            txt = num2str(num); % display the number
+            back = [1 1 1]; % make the square white
+        else 
+            txt = '';  % make the square blank
+            back = [0 0 0]; % make the square black
+        end
+        set(S.buttons(r,c),'String',txt,'BackgroundColor',back);
+    end
+end
+end
+
+function updateStatus(S)
+% updates the level, score, and strikes line at the top
+S.status.String = sprintf('Level %d | Score %d | Strikes %d/%d', S.level,S.score,S.strikes,S.maxStrikes);
+end
+
+function stopTimer(S)
+% stops and deletes the memorize timer if there is one
+if ~isempty(S.timer) && isvalid(S.timer)
+    stop(S.timer);
+    delete(S.timer);
+end
+end
+
+function closeGame(fig,~)
+% runs when the window is closed: delete the timer first so it can't try to use a window that no longer exists
+S = guidata(fig);
+if ~isempty(S), stopTimer(S); end
+delete(fig);
+end
+
+function recordGame(S)
+% appends one row per finished game with the player's score, squares reached, memorization time, and the level
+file = 'chimpHistory.mat';
+if isfile(file)
+    load(file,'history');
+else
+    history = zeros(0,4);
+end
+history(end+1,:) = [S.score, S.numCount, S.memTime, S.level];
+save(file,'history');
+end
