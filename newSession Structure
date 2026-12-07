@@ -1,0 +1,18 @@
+%% newSessionStructure
+function s = newSession(player)
+% This function will create an empty record at the start of each game
+if nargin < 1
+    player = 'Anonymous';      % used if no name is input
+end
+
+s = struct( ...
+    'player',        player, ...          % player
+    'date',          datetime('now'), ... % when the game was created
+    'score',         0, ...               % total numbers clicked correctly
+    'maxLevel',      0, ...               % highest number count cleared
+    'strikes',       0, ...               % wrong clicks in the game
+    'rounds',        [], ...              % number count of each cleared round
+    'levelTimes',    [], ...              % seconds to clear each round
+    'reactionTimes', [], ...              % seconds between correct clicks
+    'meanReaction',  NaN);                % average of the reactionTimes
+end
